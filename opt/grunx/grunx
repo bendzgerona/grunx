@@ -1,0 +1,38 @@
+#!/data/data/com.termux/files/usr/glibc/bin/bash
+# ==============================================================================
+# ARCHITECTURAL SPECIFICATION & AI AGENT GUIDE: grunx (core backend)
+# ==============================================================================
+# Purpose: Advanced modular glibc simulation wrapper with selective fake trio chaining.
+# Supported env controls:
+# - RUN_FAKEROOT=true/false
+# - RUN_FAKECHROOT=true/false
+# - RUN_FAKEHARDLINK=true/false
+# ==============================================================================
+
+unset LD_PRELOAD LD_LIBRARY_PATH
+
+export GLIBC_PREFIX="/data/data/com.termux/files/usr/glibc"
+export PATH="$GLIBC_PREFIX/bin:$PATH"
+export LD_LIBRARY_PATH="$GLIBC_PREFIX/lib"
+
+FAKEROOT_STATE="${HOME}/.local/share/grunx/fakeroot.state"
+mkdir -p "$(dirname "$FAKEROOT_STATE")"
+
+CMD_PREFIX=()
+
+# Order: fakechroot -> fakeroot -> fakehardlink
+if [ "${RUN_FAKECHROOT:-true}" = "true" ]; then
+    CMD_PREFIX+=(fakechroot)
+fi
+
+if [ "${RUN_FAKEROOT:-true}" = "true" ]; then
+    FAKEROOT_ARGS=("-s" "$FAKEROOT_STATE")
+    [ -f "$FAKEROOT_STATE" ] && FAKEROOT_ARGS+=("-i" "$FAKEROOT_STATE")
+    CMD_PREFIX+=(fakeroot "${FAKEROOT_ARGS[@]}")
+fi
+
+if [ "${RUN_FAKEHARDLINK:-true}" = "true" ]; then
+    CMD_PREFIX+=(fakehardlink)
+fi
+
+exec "${CMD_PREFIX[@]}" "$@"

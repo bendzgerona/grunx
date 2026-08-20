@@ -1,0 +1,88 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ==============================================================================
+# ARCHITECTURAL SPECIFICATION & AI AGENT GUIDE: grunx (bionic launcher)
+# ==============================================================================
+# Purpose: Advanced modular wrapper combining grun (-t, -s, -n) with selective fakes
+# (-R / --fakeroot, -F / --fakechroot, -L / --hardlink).
+# ==============================================================================
+
+GLIBC_OPT="/data/data/com.termux/files/usr/glibc/opt/grunx/grunx"
+USE_TEG=false
+IS_SHELL=false
+NO_LINKER=false
+RUN_FAKEROOT=true
+RUN_FAKECHROOT=true
+RUN_FAKEHARDLINK=true
+ARGS=()
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -t|--teg)
+            USE_TEG=true
+            shift
+            ;;
+        -s|--shell)
+            IS_SHELL=true
+            shift
+            ;;
+        -n|--no-linker)
+            NO_LINKER=true
+            shift
+            ;;
+        -R|--fakeroot)
+            RUN_FAKEROOT=true
+            shift
+            ;;
+        --no-fakeroot)
+            RUN_FAKEROOT=false
+            shift
+            ;;
+        -F|--fakechroot)
+            RUN_FAKECHROOT=true
+            shift
+            ;;
+        --no-fakechroot)
+            RUN_FAKECHROOT=false
+            shift
+            ;;
+        -L|--hardlink|--fakehardlink)
+            RUN_FAKEHARDLINK=true
+            shift
+            ;;
+        --no-hardlink|--no-fakehardlink)
+            RUN_FAKEHARDLINK=false
+            shift
+            ;;
+        -*)
+            ARGS+=("$1")
+            shift
+            ;;
+        *)
+            ARGS+=("$@")
+            break
+            ;;
+    esac
+done
+
+GRUN_FLAGS=""
+[ "$USE_TEG" = "true" ] && GRUN_FLAGS="$GRUN_FLAGS -t"
+[ "$NO_LINKER" = "true" ] && GRUN_FLAGS="$GRUN_FLAGS -n"
+
+export RUN_FAKEROOT
+export RUN_FAKECHROOT
+export RUN_FAKEHARDLINK
+
+if [ "$IS_SHELL" = "true" ]; then
+    if [ ${#ARGS[@]} -eq 0 ]; then
+        exec /data/data/com.termux/files/usr/bin/grun $GRUN_FLAGS -s "$GLIBC_OPT"
+    else
+        CMD="${ARGS[*]}"
+        exec /data/data/com.termux/files/usr/bin/grun $GRUN_FLAGS -s "$GLIBC_OPT $CMD"
+    fi
+else
+    if [ ${#ARGS[@]} -eq 0 ]; then
+        exec /data/data/com.termux/files/usr/bin/grun $GRUN_FLAGS -- "$GLIBC_OPT"
+    else
+        exec /data/data/com.termux/files/usr/bin/grun $GRUN_FLAGS -- "$GLIBC_OPT" "${ARGS[@]}"
+    fi
+fi
